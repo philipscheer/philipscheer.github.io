@@ -15,6 +15,12 @@ Static Next.js · zero servers · deployed to GitHub Pages for free.
 
 **[🌐 Live site](https://philipscheer.github.io)** · **[🎮 Play my career](https://philipscheer.github.io/en/play/)** · **[📰 Tech Radar](https://philipscheer.github.io/en/articles/)**
 
+<a href="https://philipscheer.github.io/en/play/">
+  <img src="docs/career-quest.gif" alt="Career Quest gameplay: the pixel-art character walks through his career, collects a skill gem, beats the first boss with a quiz answer and unlocks player achievements" width="720">
+</a>
+
+<sub>🎮 <b>Career Quest</b>: walk through 20+ years of career, collect skills, beat real challenges and unlock achievements. Canvas 2D, zero dependencies.</sub>
+
 ⭐ If this repo gives you ideas for your own portfolio, a star helps others find it.
 
 </div>
@@ -30,7 +36,7 @@ Most developer portfolios are a single page with a list of skills. This one is b
 | 🎯 | **For Recruiters hub** | One page with role fit, availability, resume download and a "schedule a 20-min call" CTA |
 | 🌎 | **Bilingual (EN / PT)** | Locale routing via `src/app/[locale]/`, all copy in i18n dictionaries |
 | 📝 | **Markdown blog + Tech Radar** | Drop `{slug}.{locale}.md` files — list, routes, sitemap and RSS are generated at build |
-| 🎮 | **Career Quest game** | A playable pixel-art canvas game that walks through the career — see [`docs/game-gdd.md`](docs/game-gdd.md) |
+| 🎮 | **Career Quest game** | A playable pixel-art canvas game that walks through the career, with 14 player achievements. See [`docs/game-gdd.md`](docs/game-gdd.md) |
 | 🧰 | **Engineering Playbook** | Downloadable templates: `design.md`, ADR, RFC |
 | 🖼️ | **Generated OG images** | Per-page social cards from `src/app/og/` |
 | 📈 | **Privacy-friendly analytics** | Cookie-less Umami + conversion events, all optional |
