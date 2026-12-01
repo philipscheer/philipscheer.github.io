@@ -18,6 +18,7 @@
 param(
   [string[]]$Paths,
   [string]$Title,
+  [string]$Prefix = 'feat(content)',
   [switch]$NoMerge,
   [switch]$KeepLocal,
   [switch]$DryRun
@@ -54,7 +55,7 @@ if ($slug.Length -gt 40) { $slug = $slug.Substring(0, 40).Trim('-') }
 $branch = "content/$(Get-Date -Format 'yyyyMMdd-HHmmss')-$slug"
 
 Write-Host "Branch : $branch"
-Write-Host "Title  : feat(content): $Title"
+Write-Host "Title  : ${Prefix}: $Title"
 Write-Host 'Files  :'; $Paths | ForEach-Object { Write-Host "  $_" }
 if ($DryRun) { Write-Host '(dry run - nothing done)'; exit 0 }
 
@@ -76,11 +77,11 @@ try {
     git diff --cached --quiet
     if ($LASTEXITCODE -eq 0) { Write-Host 'Files are identical to master - nothing to publish.'; return }
 
-    Invoke-Git commit -q -m "feat(content): $Title"
+    Invoke-Git commit -q -m "${Prefix}: $Title"
     Invoke-Git push -q -u origin $branch
 
     $body = "Content publish:`n`n" + (($Paths | ForEach-Object { "- ``$_``" }) -join "`n")
-    $prUrl = (gh pr create --base master --head $branch --title "feat(content): $Title" --body $body).Trim()
+    $prUrl = (gh pr create --base master --head $branch --title "${Prefix}: $Title" --body $body).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'gh pr create failed' }
     Write-Host "PR     : $prUrl"
 
