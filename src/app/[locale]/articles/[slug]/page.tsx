@@ -6,6 +6,7 @@ import { getAllArticles, getArticle, formatDate } from '@/lib/articles';
 import ArticleBody from '@/components/ArticleBody';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import { ogImage } from '@/lib/seo';
+import { trackEvent } from '@/lib/integrations';
 
 export const dynamicParams = false;
 
@@ -121,6 +122,21 @@ export default async function ArticlePage({
       </header>
 
       <ArticleBody html={article.html} />
+
+      {slug.startsWith('tech-radar-') && (
+        <aside className="mt-12 rounded-lg border border-line/10 bg-line/5 px-5 py-4 text-sm text-muted">
+          {t.radarRepoNote}{' '}
+          <a
+            href="https://github.com/philipscheer/philipscheer.github.io"
+            {...trackEvent('repo-click', { place: 'tech-radar' })}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-primary hover:underline"
+          >
+            {t.radarRepoLink}
+          </a>
+        </aside>
+      )}
 
       <footer className="mt-14 border-t border-line/5 pt-8">
         <div className="mb-8">

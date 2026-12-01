@@ -210,6 +210,8 @@ export const pt: Dictionary = {
       'Escrita técnica e executiva sobre arquitetura, engenharia assistida por IA, FinOps e liderança de engenharia.',
     readArticle: 'Ler artigo',
     backToArticles: '← Todos os artigos',
+    radarRepoNote: 'O Tech Radar e todo este site são open source: Next.js com export estático, artigos em Markdown, hospedado de graça no GitHub Pages.',
+    radarRepoLink: 'Veja o código no GitHub ★',
     publishedLabel: 'Publicado em',
     minuteRead: 'min de leitura',
     empty: 'Novos artigos em breve.',
