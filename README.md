@@ -11,6 +11,7 @@ Static Next.js · zero servers · deployed to GitHub Pages for free.
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-38bdf8?logo=tailwindcss&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 **[🌐 Live site](https://philipscheer.github.io)** · **[🎮 Play my career](https://philipscheer.github.io/en/play/)** · **[📰 Tech Radar](https://philipscheer.github.io/en/articles/)**
 
@@ -117,7 +118,7 @@ Fork it, then:
 2. Adjust the palette in `tailwind.config.ts` / `src/app/globals.css` ([`design.md`](design.md) documents the tokens).
 3. Rename the repo to `<your-user>.github.io` and enable Pages with **Source: GitHub Actions**.
 
-Please don't republish the personal content (texts, resume, articles, game story) as your own. The structure and code are what's meant to be reused.
+The code is MIT-licensed; the personal content is not (see [License](#-license)).
 
 ## 🛣️ Roadmap
 
@@ -128,6 +129,12 @@ Please don't republish the personal content (texts, resume, articles, game story
 - [ ] v2b: ES/FR/DE locales, Software Architecture page
 - [ ] v3: AI Engineering page, profile photo
 - [ ] v4b: Testimonials content, custom domain
+
+## 📄 License
+
+The **source code** (components, layouts, game engine, scripts, configuration) is released under the [MIT License](LICENSE).
+
+The **personal content** is not covered by the MIT License and remains © Philip Scheer, all rights reserved. That includes the texts and dictionaries in `src/content/`, articles, resume PDFs, playbook documents, the Career Quest story and sprites, images and branding. Please replace it with your own if you reuse the code.
 
 ## 🤝 Connect
 
