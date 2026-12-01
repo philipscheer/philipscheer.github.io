@@ -246,5 +246,6 @@ export interface Dictionary {
   footer: {
     tagline: string;
     rights: string;
+    source: string;
   };
 }
