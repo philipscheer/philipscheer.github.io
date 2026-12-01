@@ -210,6 +210,8 @@ export const en: Dictionary = {
       'Technical and executive writing on architecture, AI-assisted engineering, FinOps and engineering leadership.',
     readArticle: 'Read article',
     backToArticles: '← All articles',
+    radarRepoNote: 'The Tech Radar and this whole site are open source: Next.js static export, Markdown articles, free on GitHub Pages.',
+    radarRepoLink: 'See the code on GitHub ★',
     publishedLabel: 'Published',
     minuteRead: 'min read',
     empty: 'New articles coming soon.',

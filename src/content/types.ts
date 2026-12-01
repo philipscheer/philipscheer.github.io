@@ -106,6 +106,8 @@ export interface Dictionary {
     intro: string;
     readArticle: string;
     backToArticles: string;
+    radarRepoNote: string;
+    radarRepoLink: string;
     publishedLabel: string;
     minuteRead: string;
     empty: string;
