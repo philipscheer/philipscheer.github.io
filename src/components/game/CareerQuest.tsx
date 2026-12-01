@@ -203,6 +203,13 @@ export default function CareerQuest({
 
   const closeOverlay = useCallback(() => setOverlay(null), []);
 
+  // autoFocus on a bottom button scrolls long dialogs (map, achievements) to the
+  // end; keep the focus for keyboard users but show the dialog from the top.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (dialogRef.current) dialogRef.current.scrollTop = 0;
+  }, [overlay?.kind]);
+
   // Keyboard on overlays: Escape closes; Enter/Space confirms the primary action
   useEffect(() => {
     if (!overlay) return;
@@ -490,7 +497,10 @@ export default function CareerQuest({
             role="dialog"
             aria-modal="true"
           >
-            <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border border-line/10 bg-bg p-6 shadow-2xl">
+            <div
+              ref={dialogRef}
+              className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border border-line/10 bg-bg p-6 shadow-2xl"
+            >
               {overlay.kind === 'skill' && (() => {
                 const skill = dict.zones[overlay.z].skills[overlay.s];
                 return (
