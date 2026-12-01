@@ -49,6 +49,16 @@ export default function Footer({ dict }: { dict: Dictionary }) {
       </div>
       <div className="border-t border-line/5 py-4 text-center text-xs text-faint">
         © {new Date().getFullYear()} {dict.footer.rights}
+        <span className="mx-2" aria-hidden="true">·</span>
+        <a
+          href="https://github.com/philipscheer/philipscheer.github.io"
+          {...trackEvent('repo-click', { place: 'footer' })}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="transition-colors hover:text-primary"
+        >
+          {dict.footer.source} ★
+        </a>
       </div>
     </footer>
   );

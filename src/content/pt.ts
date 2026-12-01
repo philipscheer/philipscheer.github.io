@@ -854,5 +854,6 @@ export const pt: Dictionary = {
   footer: {
     tagline: 'Transformo ideias em produtos de baixo custo e alta performance.',
     rights: 'Philip Scheer. Todos os direitos reservados.',
+    source: 'Código-fonte no GitHub',
   },
 };

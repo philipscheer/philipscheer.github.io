@@ -108,7 +108,7 @@ Configured with **repository variables** (Settings → Secrets and variables →
 
 Locally: `NEXT_PUBLIC_UMAMI_WEBSITE_ID=… NEXT_PUBLIC_CALENDLY_URL=… npm run build`.
 
-Tracked events: `schedule-click`, `resume-download`, `linkedin-click`, `email-click`, `consulting-click`, `contact-submit`, `newsletter-subscribe`, `rss-click`, `speaking-invite-click`.
+Tracked events: `schedule-click`, `resume-download`, `linkedin-click`, `email-click`, `consulting-click`, `contact-submit`, `newsletter-subscribe`, `rss-click`, `speaking-invite-click`, `repo-click`.
 
 ## 🧭 Using this as inspiration for your own site
 
