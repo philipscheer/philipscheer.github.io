@@ -49,6 +49,28 @@ export const gamePt: GameDictionary = {
     touchRight: 'Andar para a direita',
     touchJump: 'Pular',
     touchAction: 'Interagir',
+    achievementsBtn: 'Conquistas',
+    achievementsTitle: 'Suas conquistas',
+    achievementsHint:
+      'Insígnias são marcos da minha carreira; conquistas são suas, pelo jeito que você joga. Elas ficam mesmo se você recomeçar do zero.',
+    achievementUnlocked: 'Conquista desbloqueada',
+    secretAchievement: 'Conquista secreta: continue jogando para descobrir',
+  },
+  achievements: {
+    'press-start': { name: 'Press Start', desc: 'Comece a jornada.' },
+    'hello-world': { name: 'Hello World', desc: 'Colete sua primeira habilidade.' },
+    recruiter: { name: 'Modo Recrutador', desc: 'Viaje pelo mapa da linha do tempo.' },
+    'background-check': { name: 'Checagem de Referências', desc: 'Leia o mini-CV em 5 eras diferentes.' },
+    'time-traveler': { name: 'Viajante do Tempo', desc: 'Volte andando para uma era anterior. Habilidades antigas não expiram.' },
+    'first-try': { name: 'Entrevista Perfeita', desc: 'Vença um chefe na primeira resposta.' },
+    'never-give-up': { name: 'Nunca Desista', desc: 'Vença um chefe depois de errar. Igual a um deploy de verdade.' },
+    'full-tree': { name: 'Especialista', desc: 'Colete todas as habilidades de uma árvore.' },
+    flawless: { name: 'Impecável', desc: 'Vença todos os chefes sem errar nenhuma resposta.' },
+    completionist: { name: 'Completista', desc: 'Colete todas as habilidades e vença todos os chefes.' },
+    'next-level': { name: 'Próxima Fase', desc: 'Entre em contato pela tela final: contato, currículo ou LinkedIn.' },
+    'word-of-mouth': { name: 'Boca a Boca', desc: 'Copie seu resultado para compartilhar.' },
+    speedrunner: { name: 'Speedrunner', desc: 'Chegue ao fim em menos de 80 s de jogo (diálogos não contam), sem usar o mapa.' },
+    'bunny-hop': { name: 'Pula-Pula', desc: 'Pule 100 vezes. Ágil, muito ágil.' },
   },
   final: {
     title: 'Próxima fase: a sua empresa?',
@@ -57,12 +79,13 @@ export const gamePt: GameDictionary = {
     statsXp: 'XP acumulado',
     statsSkills: 'Habilidades coletadas',
     statsBadges: 'Insígnias conquistadas',
+    statsAchievements: 'Conquistas',
     ctaContact: 'Fale comigo',
     ctaResume: 'Baixar currículo',
     ctaLinkedin: 'Conectar no LinkedIn',
     replay: 'Jogar de novo',
     shareText:
-      '🎮 Acabei de jogar os 20 anos de jornada em tecnologia do Philip Scheer — {skills} skills desbloqueadas, {badges} insígnias. Jogue você também: {url}',
+      '🎮 Acabei de jogar os 20 anos de jornada em tecnologia do Philip Scheer — {skills} skills desbloqueadas, {badges} insígnias, {achievements} conquistas. Jogue você também: {url}',
   },
   zones: [
     {

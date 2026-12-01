@@ -15,6 +15,7 @@ export interface EngineCallbacks {
   onBossInteract(zone: number): void;
   onZoneChange(zone: number): void;
   onFinish(): void;
+  onJump?(): void;
 }
 
 /**
@@ -169,6 +170,11 @@ export class CareerQuestEngine {
     return this._paused;
   }
 
+  /** Seconds of active (unpaused) play since the engine started. */
+  get playTime() {
+    return this.t;
+  }
+
   set paused(v: boolean) {
     if (this._paused !== v) {
       this._paused = v;
@@ -182,6 +188,7 @@ export class CareerQuestEngine {
     this.ro.observe(this.canvas.parentElement ?? this.canvas);
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur);
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.loop);
   }
@@ -192,6 +199,7 @@ export class CareerQuestEngine {
     this.ro?.disconnect();
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onBlur);
   }
 
   setMove(dir: -1 | 0 | 1) {
@@ -203,6 +211,7 @@ export class CareerQuestEngine {
     if (this.player.onGround && !this._paused) {
       this.player.vy = -JUMP_V;
       this.player.onGround = false;
+      this.cb.onJump?.();
     }
   }
 
@@ -254,6 +263,9 @@ export class CareerQuestEngine {
     else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') this.jump();
     else if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') this.interact();
   };
+
+  /** Alt-tab / focus loss swallows keyup: stop walking instead of running forever. */
+  private onBlur = () => this.setMove(0);
 
   private onKeyUp = (e: KeyboardEvent) => {
     if (['ArrowLeft', 'a', 'A'].includes(e.key) && this.player.move === -1) this.setMove(0);

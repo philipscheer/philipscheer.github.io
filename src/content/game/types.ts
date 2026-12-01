@@ -24,6 +24,23 @@ export interface GameBadge {
   desc: string;
 }
 
+/** Player achievements (how the visitor plays) — distinct from career badges. */
+export type AchievementId =
+  | 'press-start'
+  | 'hello-world'
+  | 'recruiter'
+  | 'background-check'
+  | 'time-traveler'
+  | 'first-try'
+  | 'never-give-up'
+  | 'full-tree'
+  | 'flawless'
+  | 'completionist'
+  | 'next-level'
+  | 'word-of-mouth'
+  | 'speedrunner'
+  | 'bunny-hop';
+
 export interface GameZone {
   id: string;
   year: string;
@@ -70,13 +87,20 @@ export interface GameDictionary {
     touchRight: string;
     touchJump: string;
     touchAction: string;
+    achievementsBtn: string;
+    achievementsTitle: string;
+    achievementsHint: string;
+    achievementUnlocked: string;
+    secretAchievement: string;
   };
+  achievements: Record<AchievementId, { name: string; desc: string }>;
   final: {
     title: string;
     body: string;
     statsXp: string;
     statsSkills: string;
     statsBadges: string;
+    statsAchievements: string;
     ctaContact: string;
     ctaResume: string;
     ctaLinkedin: string;

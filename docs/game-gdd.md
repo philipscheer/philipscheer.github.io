@@ -38,7 +38,8 @@
 - RF09 — Pause = "mini-CV" do período atual (cargo, empresa, resultados, stack) — o jogo é um currículo navegável.
 - RF10 — i18n EN + PT com troca sem reload, seguindo o locale do site (`/en/play`, `/pt/play`).
 - RF11 — Save automático de progresso em memória de sessão (sem dependência de backend).
-- RF12 — Eventos de analytics: `game_start`, `level_complete{level}`, `boss_defeated{boss}`, `badge_earned{badge}`, `cta_click{type}`, `fast_travel_used`.
+- RF12 — Eventos de analytics (Umami, implementado em 2026-12-01): `game-start{mode}`, `game-zone{zone}` (1ª vez por sessão), `game-boss{zone,retried}`, `game-badge{id}`, `game-achievement{id}`, `game-travel{zone}`, `game-finish{seconds,map}`, `game-cta{type}`, `game-share`.
+- RF13 — Conquistas do jogador (ver §6.1).
 
 ### 2.2 Não funcionais
 
@@ -127,6 +128,32 @@ Regra de design: chefes do Ato III **exigem combinações inter-árvores** — m
 | 📜 18+ Certifications | Coletável distribuído (Google GenAI, Product School, Databricks, Scrum, Six Sigma, IDEO) |
 | ⚡ 1M Concurrent | Vencer o chefe final |
 | 🏆 Completionist | 100% skills + coletáveis |
+
+### 6.1 Conquistas do jogador (implementado em 2026-12-01)
+
+As **insígnias** acima são marcos da carreira do Philip. As **conquistas** são do **jogador**: recompensam *como* ele joga, no estilo das achievements de plataformas. Código em `src/components/game/achievements.ts`; textos em `src/content/game/{en,pt}.ts → achievements`.
+
+| Conquista | Gatilho | Por quê |
+|---|---|---|
+| ▶️ Press Start | Iniciar o jogo | Onboarding: o 1º toast ensina o sistema |
+| 💎 Hello World | 1ª skill coletada | Reforça a mecânica principal |
+| 🗺️ Recruiter Mode | Usar o mapa (fast-travel) | Valida o caminho do recrutador (RF07) |
+| 📄 Background Check | Ler o mini-CV em 5 eras | Incentiva ler o conteúdo real (RF09) |
+| ⏪ Time Traveler | Voltar **andando** a uma era anterior (teleporte não conta) | Materializa a metáfora da timeline (§3) |
+| 🎯 Nailed the Interview | Vencer um chefe na 1ª resposta | |
+| 🔁 Never Give Up | Vencer um chefe depois de errar | Transforma o erro em recompensa (§7) |
+| 🌳 Specialist | Todas as skills de uma árvore | |
+| 💯 Flawless | Todos os chefes sem nenhum erro no run | Só concedida numa vitória ao vivo (saves antigos não reivindicam) |
+| 🏆 Completionist | Todas as skills + todos os chefes | |
+| 🤝 Next Level | Clicar em um CTA da tela final | Alinhada ao KPI de conversão (§1) |
+| 📣 Word of Mouth | Copiar o resultado para compartilhar | Alinhada ao KPI de alcance |
+| ⚡ Speedrunner *(secreta)* | Chegar ao fim em < 80 s de jogo ativo, sem mapa | Andar direto leva ~71 s; diálogos pausam o relógio |
+| 🐇 Bunny Hop *(secreta)* | 100 pulos (acumulado) | Easter egg |
+
+Regras:
+- Persistidas em `localStorage` (`cq-achievements-v1`), separadas do progresso do run (`cq-progress-v1`): **sobrevivem ao "Recomeçar do zero"**.
+- Desbloqueio mostra um **toast não bloqueante** (`aria-live="polite"`, 3 s, fila; animação só com `prefers-reduced-motion: no-preference`). Painel 🏆 no HUD e na tela inicial; secretas aparecem como `???`.
+- Contagem entra na tela final e no texto de compartilhamento.
 
 ---
 

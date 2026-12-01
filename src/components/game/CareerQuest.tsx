@@ -4,8 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameDictionary, SkillTree } from '@/content/game';
 import { zonePalettes } from '@/content/game';
 import { CareerQuestEngine, type EngineZone } from './engine';
+import { ACHIEVEMENTS, SPEEDRUN_SECONDS, trackGame, useAchievements } from './achievements';
 
 type Overlay =
+  | { kind: 'achievements' }
   | { kind: 'skill'; z: number; s: number }
   | { kind: 'boss'; z: number; phase: 'intro' | 'wrong' | 'result'; order: number[] }
   | { kind: 'badge'; z: number }
@@ -26,10 +28,12 @@ interface SavedProgress {
   collected: string[];
   defeated: number[];
   badges: string[];
+  /** zones where the player gave a wrong answer in this run */
+  wrong: number[];
 }
 
 function loadProgress(): SavedProgress {
-  const empty: SavedProgress = { xp: 0, collected: [], defeated: [], badges: [] };
+  const empty: SavedProgress = { xp: 0, collected: [], defeated: [], badges: [], wrong: [] };
   if (typeof window === 'undefined') return empty;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -40,6 +44,7 @@ function loadProgress(): SavedProgress {
       collected: Array.isArray(p.collected) ? p.collected : [],
       defeated: Array.isArray(p.defeated) ? p.defeated : [],
       badges: Array.isArray(p.badges) ? p.badges : [],
+      wrong: Array.isArray(p.wrong) ? p.wrong : [],
     };
   } catch {
     return empty;
@@ -75,6 +80,7 @@ export default function CareerQuest({
   const [collected, setCollected] = useState<Set<string>>(() => new Set(saved.collected));
   const [defeated, setDefeated] = useState<Set<number>>(() => new Set(saved.defeated));
   const [badges, setBadges] = useState<string[]>(saved.badges);
+  const [wrong, setWrong] = useState<Set<number>>(() => new Set(saved.wrong));
   const [bossPromptZone, setBossPromptZone] = useState<number>(-1);
   const [copied, setCopied] = useState(false);
   const finishedRef = useRef(false);
@@ -83,11 +89,21 @@ export default function CareerQuest({
   collectedRef.current = collected;
   defeatedRef.current = defeated;
 
+  const ach = useAchievements();
+  /** last zone seen by the engine; used to detect walking back in time */
+  const prevZoneRef = useRef(0);
+  /** fast-travel used this session (disqualifies the speedrun) */
+  const mapUsedRef = useRef(false);
+  /** zones already reported to analytics this session */
+  const reachedRef = useRef<Set<number>>(new Set());
+
   const totalSkills = useMemo(
     () => dict.zones.reduce((acc, z) => acc + z.skills.length, 0),
     [dict.zones]
   );
   const totalBadges = useMemo(() => dict.zones.filter((z) => z.badge).length, [dict.zones]);
+  const totalBosses = useMemo(() => dict.zones.filter((z) => z.boss).length, [dict.zones]);
+  const unlockedCount = ACHIEVEMENTS.filter((a) => ach.unlocked[a.id]).length;
 
   // Engine lifecycle
   useEffect(() => {
@@ -110,14 +126,27 @@ export default function CareerQuest({
           return new Set(prev).add(`${z}:${s}`);
         });
         setOverlay({ kind: 'skill', z, s });
+        ach.unlock('hello-world');
       },
       onBossRange: (z, inRange) => setBossPromptZone(inRange ? z : -1),
       onBossInteract: (z) =>
         setOverlay({ kind: 'boss', z, phase: 'intro', order: shuffle(dict.zones[z].boss?.options.length ?? 3) }),
-      onZoneChange: (z) => setZone(z),
+      onZoneChange: (z) => {
+        if (z < prevZoneRef.current) ach.unlock('time-traveler');
+        prevZoneRef.current = z;
+        setZone(z);
+        if (!reachedRef.current.has(z)) {
+          reachedRef.current.add(z);
+          trackGame('game-zone', { zone: dict.zones[z]?.id ?? z });
+        }
+      },
+      onJump: () => ach.recordJump(),
       onFinish: () => {
         if (!finishedRef.current) {
           finishedRef.current = true;
+          const seconds = Math.round(engineRef.current?.playTime ?? 0);
+          if (!mapUsedRef.current && seconds > 0 && seconds < SPEEDRUN_SECONDS) ach.unlock('speedrunner');
+          trackGame('game-finish', { seconds, map: mapUsedRef.current ? 'yes' : 'no' });
           setOverlay({ kind: 'final' });
         }
       },
@@ -149,12 +178,28 @@ export default function CareerQuest({
           collected: Array.from(collected),
           defeated: Array.from(defeated),
           badges,
+          wrong: Array.from(wrong),
         } satisfies SavedProgress)
       );
     } catch {
       /* storage unavailable — progress is session-only */
     }
-  }, [xp, collected, defeated, badges]);
+  }, [xp, collected, defeated, badges, wrong]);
+
+  // Progress-based achievements (also granted for progress restored from a save)
+  useEffect(() => {
+    const trees = new Map<string, { total: number; got: number }>();
+    dict.zones.forEach((z, zi) =>
+      z.skills.forEach((s, si) => {
+        const t = trees.get(s.tree) ?? { total: 0, got: 0 };
+        t.total += 1;
+        if (collected.has(`${zi}:${si}`)) t.got += 1;
+        trees.set(s.tree, t);
+      })
+    );
+    if (Array.from(trees.values()).some((t) => t.total > 0 && t.got === t.total)) ach.unlock('full-tree');
+    if (collected.size >= totalSkills && defeated.size >= totalBosses) ach.unlock('completionist');
+  }, [collected, defeated, dict.zones, totalSkills, totalBosses, ach.unlock]);
 
   const closeOverlay = useCallback(() => setOverlay(null), []);
 
@@ -201,10 +246,16 @@ export default function CareerQuest({
     if (!boss) return;
     if (order[displayIdx] === boss.correct) {
       engineRef.current?.markBossDefeated(z);
-      setDefeated((prev) => new Set(prev).add(z));
+      const nowDefeated = new Set(defeated).add(z);
+      setDefeated(nowDefeated);
       setXp((prev) => prev + 25);
       setOverlay({ kind: 'boss', z, phase: 'result', order });
+      ach.unlock(wrong.has(z) ? 'never-give-up' : 'first-try');
+      // Only granted on a live defeat, so pre-achievement saves can't claim it
+      if (nowDefeated.size >= totalBosses && wrong.size === 0) ach.unlock('flawless');
+      trackGame('game-boss', { zone: dict.zones[z].id, retried: wrong.has(z) ? 'yes' : 'no' });
     } else {
+      setWrong((prev) => new Set(prev).add(z));
       setOverlay({ kind: 'boss', z, phase: 'wrong', order });
     }
   };
@@ -212,6 +263,7 @@ export default function CareerQuest({
   const afterBossResult = (z: number) => {
     const badge = dict.zones[z].badge;
     if (badge && !badges.includes(badge.id)) {
+      trackGame('game-badge', { id: badge.id });
       setBadges((prev) => [...prev, badge.id]);
       setOverlay({ kind: 'badge', z });
     } else {
@@ -220,6 +272,10 @@ export default function CareerQuest({
   };
 
   const travel = (z: number) => {
+    mapUsedRef.current = true;
+    prevZoneRef.current = z; // a teleport is not "walking back in time"
+    ach.unlock('recruiter');
+    trackGame('game-travel', { zone: dict.zones[z].id });
     engineRef.current?.teleport(z);
     setZone(z);
     setStarted(true);
@@ -231,9 +287,12 @@ export default function CareerQuest({
     const text = dict.final.shareText
       .replace('{skills}', `${collected.size}/${totalSkills}`)
       .replace('{badges}', `${badges.length}/${totalBadges}`)
+      .replace('{achievements}', `${unlockedCount}/${ACHIEVEMENTS.length}`)
       .replace('{url}', `https://philipscheer.github.io/${locale}/play/`);
     try {
       await navigator.clipboard.writeText(text);
+      ach.unlock('word-of-mouth');
+      trackGame('game-share');
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -248,6 +307,23 @@ export default function CareerQuest({
       /* noop */
     }
     window.location.reload();
+  };
+
+  const startGame = (withMap: boolean) => {
+    setStarted(true);
+    if (withMap) setOverlay({ kind: 'map' });
+    ach.unlock('press-start');
+    trackGame('game-start', { mode: withMap ? 'map' : 'play' });
+  };
+
+  const openCv = () => {
+    setOverlay({ kind: 'cv' });
+    ach.recordCvZone(zone);
+  };
+
+  const ctaClick = (type: 'contact' | 'resume' | 'linkedin') => {
+    ach.unlock('next-level');
+    trackGame('game-cta', { type });
   };
 
   const zoneData = dict.zones[zone] ?? dict.zones[0];
@@ -271,7 +347,7 @@ export default function CareerQuest({
               <div className="font-bold">{zoneData.year}</div>
               <div className="opacity-80">{zoneData.company}</div>
             </div>
-            <div className="absolute right-3 top-3 flex items-center gap-2">
+            <div className="absolute right-3 top-3 flex max-w-[68%] flex-wrap items-center justify-end gap-2">
               <div className="pointer-events-none rounded-lg bg-black/55 px-3 py-2 font-mono text-xs text-white backdrop-blur-sm">
                 {dict.ui.hudXp} {xp} · {dict.ui.hudSkills} {collected.size}/{totalSkills}
                 {earnedBadges.length > 0 && (
@@ -291,10 +367,17 @@ export default function CareerQuest({
                 {dict.ui.hudMap}
               </button>
               <button
-                onClick={() => setOverlay({ kind: 'cv' })}
+                onClick={openCv}
                 className="rounded-lg bg-black/55 px-3 py-2 font-mono text-xs font-bold text-white backdrop-blur-sm transition hover:bg-black/75"
               >
                 {dict.ui.hudCv}
+              </button>
+              <button
+                onClick={() => setOverlay({ kind: 'achievements' })}
+                aria-label={`${dict.ui.achievementsBtn} ${unlockedCount}/${ACHIEVEMENTS.length}`}
+                className="rounded-lg bg-black/55 px-3 py-2 font-mono text-xs font-bold text-white backdrop-blur-sm transition hover:bg-black/75"
+              >
+                🏆 {unlockedCount}/{ACHIEVEMENTS.length}
               </button>
             </div>
 
@@ -341,33 +424,64 @@ export default function CareerQuest({
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button
-                onClick={() => setStarted(true)}
+                onClick={() => startGame(false)}
                 autoFocus
                 className={`${btnPrimary} animate-pulse font-mono motion-reduce:animate-none`}
               >
                 ▶ {dict.ui.startBtn}
               </button>
               <button
-                onClick={() => {
-                  setStarted(true);
-                  setOverlay({ kind: 'map' });
-                }}
+                onClick={() => startGame(true)}
                 className="rounded-lg border border-white/25 px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/60"
               >
                 {dict.ui.openMapBtn}
               </button>
             </div>
             <p className="max-w-md text-xs text-white/60">{dict.ui.recruiterNote}</p>
-            {(collected.size > 0 || badges.length > 0 || xp > 0) && (
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
               <button
-                onClick={resetRun}
+                onClick={() => setOverlay({ kind: 'achievements' })}
                 className="text-xs font-semibold text-white/60 underline-offset-2 transition hover:text-white hover:underline"
               >
-                ↻ {dict.ui.resetBtn}
+                🏆 {dict.ui.achievementsBtn} {unlockedCount}/{ACHIEVEMENTS.length}
               </button>
-            )}
+              {(collected.size > 0 || badges.length > 0 || xp > 0) && (
+                <button
+                  onClick={resetRun}
+                  className="text-xs font-semibold text-white/60 underline-offset-2 transition hover:text-white hover:underline"
+                >
+                  ↻ {dict.ui.resetBtn}
+                </button>
+              )}
+            </div>
           </div>
         )}
+
+        {/* Achievement toast: non-blocking, announced politely to screen readers */}
+        <div
+          className={`pointer-events-none absolute inset-x-0 z-20 flex justify-center px-4 ${
+            overlay ? 'top-1' : 'top-24 md:top-16'
+          }`}
+          aria-live="polite"
+        >
+          {ach.toast && (
+            <button
+              key={ach.toast}
+              onClick={ach.dismissToast}
+              className="pointer-events-auto flex items-center gap-3 rounded-xl border border-amber-400/50 bg-black/80 px-4 py-2.5 text-left shadow-xl backdrop-blur-sm motion-safe:animate-[cq-toast_0.35s_ease-out]"
+            >
+              <span className="text-2xl leading-none" aria-hidden="true">
+                {ACHIEVEMENTS.find((a) => a.id === ach.toast)?.icon}
+              </span>
+              <span>
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-amber-400">
+                  🏆 {dict.ui.achievementUnlocked}
+                </span>
+                <span className="block text-sm font-bold text-white">{dict.achievements[ach.toast].name}</span>
+              </span>
+            </button>
+          )}
+        </div>
 
         {/* Overlays */}
         {overlay && (
@@ -537,28 +651,81 @@ export default function CareerQuest({
                 </div>
               )}
 
+              {overlay.kind === 'achievements' && (
+                <div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <div className="text-xs font-bold uppercase tracking-widest text-primary">
+                      {dict.ui.achievementsTitle}
+                    </div>
+                    <div className="font-mono text-sm font-black text-fg">
+                      {unlockedCount}/{ACHIEVEMENTS.length}
+                    </div>
+                  </div>
+                  <p className="mt-1 text-xs text-muted">{dict.ui.achievementsHint}</p>
+                  <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {ACHIEVEMENTS.map((a) => {
+                      const done = Boolean(ach.unlocked[a.id]);
+                      const hidden = a.secret && !done;
+                      const text = dict.achievements[a.id];
+                      return (
+                        <li
+                          key={a.id}
+                          className={`flex items-start gap-3 rounded-lg border p-3 ${
+                            done ? 'border-primary/40 bg-primary/5' : 'border-line/10 opacity-60'
+                          }`}
+                        >
+                          <span className={`text-2xl leading-none ${done ? '' : 'grayscale'}`} aria-hidden="true">
+                            {hidden ? '❔' : a.icon}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-fg">
+                              {hidden ? '???' : text.name}
+                              <span className="sr-only"> · {done ? '✓' : '✗'}</span>
+                            </div>
+                            <div className="text-xs leading-snug text-muted">
+                              {hidden ? dict.ui.secretAchievement : text.desc}
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <button onClick={closeOverlay} autoFocus className={`${btnSecondary} mt-4`}>
+                    {dict.ui.closeBtn}
+                  </button>
+                </div>
+              )}
+
               {overlay.kind === 'final' && (
                 <div className="text-center">
                   <div className="text-4xl">🏁</div>
                   <div className="mt-2 text-2xl font-black text-fg">{dict.final.title}</div>
                   <p className="mt-3 text-sm leading-relaxed text-muted">{dict.final.body}</p>
-                  <div className="mt-5 grid grid-cols-3 gap-2">
+                  <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <Stat label={dict.final.statsXp} value={String(xp)} />
                     <Stat label={dict.final.statsSkills} value={`${collected.size}/${totalSkills}`} />
                     <Stat label={dict.final.statsBadges} value={`${badges.length}/${totalBadges}`} />
+                    <Stat label={dict.final.statsAchievements} value={`${unlockedCount}/${ACHIEVEMENTS.length}`} />
                   </div>
                   <div className="mt-6 flex flex-col gap-2">
-                    <a href={`/${locale}/contact/`} className={btnPrimary}>
+                    <a href={`/${locale}/contact/`} onClick={() => ctaClick('contact')} className={btnPrimary}>
                       {dict.final.ctaContact}
                     </a>
                     <a
                       href={`/resume/philip-scheer-cv-${locale}.pdf`}
                       download
+                      onClick={() => ctaClick('resume')}
                       className={btnSecondary}
                     >
                       {dict.final.ctaResume}
                     </a>
-                    <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
+                    <a
+                      href={linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => ctaClick('linkedin')}
+                      className={btnSecondary}
+                    >
                       {dict.final.ctaLinkedin}
                     </a>
                     <button onClick={shareResult} className={btnSecondary}>

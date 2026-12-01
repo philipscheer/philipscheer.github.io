@@ -49,6 +49,28 @@ export const gameEn: GameDictionary = {
     touchRight: 'Walk right',
     touchJump: 'Jump',
     touchAction: 'Interact',
+    achievementsBtn: 'Achievements',
+    achievementsTitle: 'Your achievements',
+    achievementsHint:
+      'Badges are my career milestones; achievements are yours, earned by how you play. They stay even if you restart the run.',
+    achievementUnlocked: 'Achievement unlocked',
+    secretAchievement: 'Secret achievement: keep playing to find it',
+  },
+  achievements: {
+    'press-start': { name: 'Press Start', desc: 'Start the journey.' },
+    'hello-world': { name: 'Hello World', desc: 'Collect your first skill.' },
+    recruiter: { name: 'Recruiter Mode', desc: 'Fast-travel with the timeline map.' },
+    'background-check': { name: 'Background Check', desc: 'Read the mini-CV in 5 different eras.' },
+    'time-traveler': { name: 'Time Traveler', desc: 'Walk back into a previous era. Old skills never expire.' },
+    'first-try': { name: 'Nailed the Interview', desc: 'Beat a boss on the first answer.' },
+    'never-give-up': { name: 'Never Give Up', desc: 'Beat a boss after a wrong answer. Just like a real deploy.' },
+    'full-tree': { name: 'Specialist', desc: 'Collect every skill of one tree.' },
+    flawless: { name: 'Flawless', desc: 'Beat every boss without a single wrong answer.' },
+    completionist: { name: 'Completionist', desc: 'Collect every skill and beat every boss.' },
+    'next-level': { name: 'Next Level', desc: 'Reach out from the final screen: contact, resume or LinkedIn.' },
+    'word-of-mouth': { name: 'Word of Mouth', desc: 'Copy your result to share it.' },
+    speedrunner: { name: 'Speedrunner', desc: 'Reach the end in under 80 s of play (dialogs don’t count), without the map.' },
+    'bunny-hop': { name: 'Bunny Hop', desc: 'Jump 100 times. Agile, very agile.' },
   },
   final: {
     title: 'Next level: your company?',
@@ -57,12 +79,13 @@ export const gameEn: GameDictionary = {
     statsXp: 'XP earned',
     statsSkills: 'Skills collected',
     statsBadges: 'Badges earned',
+    statsAchievements: 'Achievements',
     ctaContact: 'Contact me',
     ctaResume: 'Download resume',
     ctaLinkedin: 'Connect on LinkedIn',
     replay: 'Play again',
     shareText:
-      '🎮 I just played through Philip Scheer’s 20-year tech journey — {skills} skills unlocked, {badges} badges earned. Play it yourself: {url}',
+      '🎮 I just played through Philip Scheer’s 20-year tech journey — {skills} skills unlocked, {badges} badges earned, {achievements} achievements. Play it yourself: {url}',
   },
   zones: [
     {
